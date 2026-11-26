@@ -4,6 +4,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Oxford 3000 – Học từ vựng</title>
 <link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" sizes="32x32" href="icon-32.png">
+<link rel="apple-touch-icon" href="icon-180.png">
 <meta name="theme-color" content="#4f46e5">
 <style>
 :root{--bg:#f4f5fb;--card:#fff;--tx:#1e1b4b;--mu:#6b7280;--bd:#e5e7eb;--pr:#4f46e5;--pr2:#eef2ff;--ok:#16a34a;--no:#dc2626;--A1:#16a34a;--A2:#2563eb;--B1:#d97706;--B2:#7c3aed;--hl:#fde68a}
@@ -70,9 +72,19 @@ const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){}};
 const ord=w=>LV.indexOf(w.lv)*10000+w.id;
 const active=()=>W.filter(w=>DB.s.lv[w.lv]).sort((a,b)=>ord(a)-ord(b));
 const stOf=id=>{const c=DB.c[id];return !c?0:(c.b>=4?2:1)};
-let audioEl=null;
+/* ÂM THANH: 1 thẻ <audio> dùng chung + mở khóa khi chạm lần đầu + tải file thành blob (tương thích iPhone/Safari, không cần máy chủ hỗ trợ Range) */
+const AUD=new Audio();AUD.preload='auto';AUD.setAttribute('playsinline','');
+let unlocked=false,unlocking=false;
+function unlockAudio(){if(unlocked||unlocking||AUD.getAttribute('src'))return;unlocking=true;try{AUD.src='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';const p=AUD.play();if(p&&p.then)p.then(()=>{unlocked=true;unlocking=false}).catch(()=>{unlocking=false});else{unlocked=true;unlocking=false}}catch(e){unlocking=false}}
+['touchstart','touchend','click','keydown'].forEach(ev=>document.addEventListener(ev,unlockAudio,{passive:true}));
+const BLOBS={};
+function getBlob(f){if(BLOBS[f])return BLOBS[f];return BLOBS[f]=fetch('media/a/'+f).then(r=>{if(!r.ok)throw 0;return r.blob()}).then(b=>URL.createObjectURL(b)).catch(()=>{delete BLOBS[f];return null})}
+function pre(w){if(w&&w.a)getBlob(w.a)}
+let playTok=0;
+async function play(w){const tok=++playTok;if(!w.a){speak(w.w);return}
+ try{let u=await getBlob(w.a);if(tok!==playTok)return;AUD.pause();AUD.src=u||('media/a/'+w.a);AUD.currentTime=0;await AUD.play();unlocked=true}catch(e){if(tok===playTok){unlocked=false;AUD.removeAttribute('src');speak(w.w)}}}
 function speak(t){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='en-US';u.rate=.9;speechSynthesis.speak(u)}catch(e){}}
-function play(w){if(w.a){try{if(audioEl)audioEl.pause();audioEl=new Audio('media/a/'+w.a);audioEl.play().catch(()=>speak(w.w))}catch(e){speak(w.w)}}else speak(w.w)}
+
 function streak(){const t=today();if(DB.streak.last===t)return;DB.streak.n=(DB.streak.last===t-1)?DB.streak.n+1:1;DB.streak.last=t}
 function rate(id,r){const t=today();let c=DB.c[id];if(!c){c=DB.c[id]={b:0,d:t,n:0,w:0};if(DB.daily.d!==t)DB.daily={d:t,n:0};DB.daily.n++}
  c.n++;
@@ -93,7 +105,7 @@ function shell(title,inner,back=true){$('#app').innerHTML=`<header>${back?'<butt
 function home(){S=null;const s=stats();
  const lv=LV.map(l=>{const ws=W.filter(w=>w.lv===l);const lr=ws.filter(w=>DB.c[w.id]).length,m=ws.filter(w=>(DB.c[w.id]||{b:0}).b>=4).length;
   return `<div class="lvrow"><div class="t"><span><span class="badge ${l}">${l}</span> ${lr}/${ws.length} đã học · ${m} đã thuộc</span><span class="muted">${Math.round(100*lr/ws.length)}%</span></div><div class="bar"><i style="width:${100*lr/ws.length}%;background:var(--${l});opacity:.35"></i><i style="width:${100*m/ws.length}%;background:var(--${l})"></i></div></div>`}).join('');
- shell('📚 Oxford 3000',`<div class="card"><div class="stat"><div><b>${s.due}</b><span>cần ôn hôm nay</span></div><div><b>${s.newAvail}</b><span>từ mới hôm nay</span></div><div><b>🔥${DB.streak.n}</b><span>ngày liên tiếp</span></div></div></div>
+ shell('<img src="icon-192.png" style="width:28px;height:28px;vertical-align:-7px;margin-right:6px" alt="">Oxford 3000',`<div class="card"><div class="stat"><div><b>${s.due}</b><span>cần ôn hôm nay</span></div><div><b>${s.newAvail}</b><span>từ mới hôm nay</span></div><div><b>🔥${DB.streak.n}</b><span>ngày liên tiếp</span></div></div></div>
  <div class="grid"><button class="big g1" onclick="startStudy()"><b>Học thẻ</b><span>${s.due+s.newAvail} thẻ đang chờ</span></button><button class="big g2" onclick="startQuiz()"><b>Trắc nghiệm</b><span>nghĩa · từ · nghe</span></button><button class="big g3" onclick="startCloze()"><b>Điền từ</b><span>điền vào câu ví dụ</span></button><button class="big g4" onclick="browse()"><b>Danh sách</b><span>${W.length} từ, tìm kiếm</span></button></div>
  <div class="sp"></div><div class="card"><b>Tiến độ theo cấp độ</b>${lv}</div>`,false)}
 let S=null;
@@ -109,7 +121,7 @@ function drawStudy(){if(S.i>=S.q.length){shell('Học thẻ',`<div class="card c
  let h=`<div class="prog"><span>${S.i+1}/${S.q.length}${isNew?' · từ mới':''}</span><span>còn ${S.q.length-S.i}</span></div><div class="bar" style="margin-bottom:12px"><i style="width:${100*S.i/S.q.length}%;background:var(--pr)"></i></div><div class="card">${head(w)}`;
  if(!S.show)h+=`${DB.s.img&&w.im?`<img class="pic" src="media/i/${w.im}" alt="">`:''}<div class="sp"></div><button class="btn" onclick="S.show=true;drawStudy()">Hiện đáp án <small>(Space)</small></button></div>`;
  else h+=body(w,true)+`</div><div class="rate">${[['again','Quên','r1'],['hard','Khó','r2'],['good','Nhớ','r3'],['easy','Dễ','r4']].map((x,k)=>`<button class="${x[2]}" onclick="answer('${x[0]}')">${x[1]}<small>${preview(w.id,x[0])}</small></button>`).join('')}</div>`;
- shell('Học thẻ',h);if(!S.show&&DB.s.auto)play(w)}
+ shell('Học thẻ',h);[1,2,3].forEach(n=>pre(W[S.q[S.i+n]]));if(!S.show&&DB.s.auto)play(w)}
 function answer(r){const id=S.q[S.i];rate(id,r);if(r==='again'){S.q.splice(Math.min(S.i+4,S.q.length),0,id)}S.i++;S.show=false;drawStudy()}
 /* PRACTICE POOL */
 function pool(n){const a=active(),seen=a.filter(w=>DB.c[w.id]);let p=shuf(seen).slice(0,n);if(p.length<n)p=p.concat(shuf(a.filter(w=>!DB.c[w.id])).slice(0,n-p.length));return p}
@@ -127,7 +139,7 @@ function drawQuiz(){if(S.i>=S.qs.length){const wr=S.wrong.map(w=>`<div class="ro
  else ask=`<div class="muted">Nghe và chọn từ đúng</div><div class="center" style="padding:10px"><button class="spk" style="width:72px;height:72px;font-size:32px" onclick="play(W[${w.id}])">🔊</button></div>`;
  const opts=q.o.map((x,k)=>`<button class="opt" id="o${k}" onclick="pickQ(${k})">${esc(q.t==='en2vi'?x.vi:x.w)}</button>`).join('');
  shell('Trắc nghiệm',`<div class="prog"><span>Câu ${S.i+1}/${S.qs.length}</span><span>đúng ${S.ok}</span></div><div class="card">${ask}${opts}<div id="fb"></div></div>`);
- if(q.t==='listen')setTimeout(()=>play(w),250);else if(DB.s.auto&&q.t==='en2vi')play(w)}
+ pre(S.qs[S.i+1]&&S.qs[S.i+1].w);if(q.t==='listen')play(w);else if(DB.s.auto&&q.t==='en2vi')play(w)}
 function pickQ(k){if(S.ans)return;S.ans=true;const q=S.qs[S.i],ok=q.o[k].id===q.w.id;
  document.querySelectorAll('.opt').forEach((b,i)=>{if(q.o[i].id===q.w.id)b.classList.add('ok');else if(i===k)b.classList.add('no')});
  if(ok)S.ok++;else S.wrong.push(q.w);practiceResult(q.w.id,ok);
