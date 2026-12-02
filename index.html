@@ -80,7 +80,7 @@ function unlockAudio(){if(unlocked||unlocking||AUD.getAttribute('src'))return;un
 ['touchstart','touchend','click','keydown'].forEach(ev=>document.addEventListener(ev,unlockAudio,{passive:true}));
 const BLOBS={};
 const MI=window.MEDIA||{a:{},i:{}},PACKS={},MURL={};
-function getPack(n){return PACKS[n]||(PACKS[n]=fetch('media/pack/'+n).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).catch(()=>{delete PACKS[n];return null}))}
+function getPack(n){return PACKS[n]||(PACKS[n]=fetch(n).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).catch(()=>fetch('media/pack/'+n).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()})).catch(()=>{delete PACKS[n];return null}))}
 function mediaURL(kind,f,mime){const k=kind+f;if(MURL[k])return MURL[k];
  return MURL[k]=(async()=>{const e=MI[kind]&&MI[kind][f];
   if(e){const buf=await getPack(kind+e[0]+'.bin');if(buf)return URL.createObjectURL(new Blob([buf.slice(e[1],e[1]+e[2])],{type:mime}))}
@@ -200,7 +200,7 @@ async function audioTest(){const out=[],log=s=>{out.push(s);const e=document.get
  log('Trang: '+location.href);
  log('Service worker: '+('serviceWorker' in navigator?(navigator.serviceWorker.controller?'đang kiểm soát trang':'chưa kiểm soát'):'không hỗ trợ'));
  log('Dữ liệu: '+W.length+' từ · gói âm thanh: '+Object.keys(MI.a).length+' file · từ thử: '+w.w);
- try{if(e){const f='media/pack/a'+e[0]+'.bin',r=await fetch(f,{cache:'no-store'});const b=await r.arrayBuffer();log('Tải '+f+' → HTTP '+r.status+' · '+b.byteLength+' byte');if(!r.ok||b.byteLength<10000){log('→ Thiếu gói âm thanh. Hãy upload thư mục media/pack (các file a0.bin…) lên GitHub.');return}}
+ try{if(e){let f='a'+e[0]+'.bin',r=await fetch(f,{cache:'no-store'});if(!r.ok){f='media/pack/'+f;r=await fetch(f,{cache:'no-store'})}const b=await r.arrayBuffer();log('Tải '+f+' → HTTP '+r.status+' · '+b.byteLength+' byte');if(!r.ok||b.byteLength<10000){log('→ Thiếu gói âm thanh. Hãy upload 7 file a0.bin, a1.bin, a2.bin, a3.bin, i0.bin, i1.bin, i2.bin lên GitHub (cùng chỗ với index.html).');return}}
   else log('→ Không có chỉ mục âm thanh (mediaidx.js).');
   const u=await getBlob(w.a);if(!u){log('✗ Không lấy được âm thanh');return}
   AUD.pause();AUD.src=u;AUD.currentTime=0;await AUD.play();log('Phát: OK ✓ — bạn có nghe thấy tiếng không?')}
