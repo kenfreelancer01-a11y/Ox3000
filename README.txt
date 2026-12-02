@@ -1,16 +1,12 @@
-OXFORD 3000 – ỨNG DỤNG HỌC TỪ VỰNG (dùng cá nhân)
+OXFORD 3000 – BẢN GÓI MEDIA (ít file, dễ up lên GitHub)
 
-CÁCH MỞ
-1) Máy tính: giải nén, nhấp đúp vào index.html (mở bằng Chrome/Edge/Safari). Tiến độ tự lưu trong trình duyệt.
-2) Điện thoại / iPhone (cùng Wi-Fi) — PHẢI dùng serve.py (không dùng http.server), vì iPhone cần máy chủ hỗ trợ HTTP Range để phát âm thanh: trên máy tính mở thư mục này trong Terminal và chạy
-      python3 serve.py
-   rồi mở http://<IP-máy-tính>:8000 trên điện thoại. Chọn "Thêm vào màn hình chính" để cài như app (có thể dùng offline).
-3) Hoặc tải thư mục lên một dịch vụ lưu trữ riêng tư của bạn. Đừng đăng công khai vì dữ liệu lấy từ bộ thẻ Anki của người khác.
+Âm thanh và ảnh đã được gom thành 7 file trong media/pack (a0-a3.bin, i0-i2.bin), nên tổng cộng chỉ còn khoảng 20 file.
 
-TÍNH NĂNG
-- Học thẻ: ôn lặp lại ngắt quãng (Quên / Khó / Nhớ / Dễ), từ mới mỗi ngày tùy chỉnh.
-- Trắc nghiệm: nghĩa, từ, nghe.  - Điền từ: điền vào câu ví dụ.  - Danh sách: tìm kiếm, lọc A1–B2, đánh dấu đã thuộc.
-- Xuất / nhập tiến độ trong Cài đặt.
-Phím tắt (máy tính): Space = hiện đáp án, 1–4 = chấm Quên/Khó/Nhớ/Dễ.
+CÁCH ĐƯA LÊN GITHUB (giao diện web, không cần Git)
+1) Giải nén Oxford3000_App_v4.zip trên máy tính.
+2) Vào repo GitHub -> Add file -> Upload files.
+3) Kéo TOÀN BỘ nội dung bên trong thư mục (index.html, data.js, mediaidx.js, sw.js, manifest.json, các icon-*.png, và thư mục media) vào ô upload. Chờ upload xong rồi Commit changes.
+   Nếu GitHub không nhận kéo thả thư mục: tạo bằng tay: Add file -> Create new file, gõ  media/pack/x  để tạo thư mục, hoặc upload các file .bin ở lượt riêng (7 file).
+4) Chờ tab Actions báo xanh (1-3 phút), mở app, vào Cài đặt -> Xóa bộ nhớ đệm -> Kiểm tra.
 
-LƯU Ý iPHONE: chạm vào màn hình một lần để mở khóa âm thanh; bật âm lượng (nút tăng âm), nên tắt chế độ im lặng. Không mở file từ ứng dụng Tệp (Files) vì Safari không đọc được thư mục media.
+Chạy trên máy tính: nhấp đúp index.html không phát được âm thanh do trình duyệt chặn đọc file cục bộ; hãy dùng  python3 serve.py  rồi mở http://localhost:8000
