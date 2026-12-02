@@ -107,7 +107,7 @@ function home(){S=null;const s=stats();
   return `<div class="lvrow"><div class="t"><span><span class="badge ${l}">${l}</span> ${lr}/${ws.length} đã học · ${m} đã thuộc</span><span class="muted">${Math.round(100*lr/ws.length)}%</span></div><div class="bar"><i style="width:${100*lr/ws.length}%;background:var(--${l});opacity:.35"></i><i style="width:${100*m/ws.length}%;background:var(--${l})"></i></div></div>`}).join('');
  shell('<img src="icon-192.png" style="width:28px;height:28px;vertical-align:-7px;margin-right:6px" alt="">Oxford 3000',`<div class="card"><div class="stat"><div><b>${s.due}</b><span>cần ôn hôm nay</span></div><div><b>${s.newAvail}</b><span>từ mới hôm nay</span></div><div><b>🔥${DB.streak.n}</b><span>ngày liên tiếp</span></div></div></div>
  <div class="grid"><button class="big g1" onclick="startStudy()"><b>Học thẻ</b><span>${s.due+s.newAvail} thẻ đang chờ</span></button><button class="big g2" onclick="startQuiz()"><b>Trắc nghiệm</b><span>nghĩa · từ · nghe</span></button><button class="big g3" onclick="startCloze()"><b>Điền từ</b><span>điền vào câu ví dụ</span></button><button class="big g4" onclick="browse()"><b>Danh sách</b><span>${W.length} từ, tìm kiếm</span></button></div>
- <div class="sp"></div><div class="card"><b>Tiến độ theo cấp độ</b>${lv}</div>`,false)}
+ <div class="sp"></div><div class="card"><b>Tiến độ theo cấp độ</b>${lv}</div><p class="muted center" style="font-size:11px">Phiên bản 3 · sửa âm thanh iPhone</p>`,false)}
 let S=null;
 /* STUDY */
 function startStudy(){const t=today(),a=active();
@@ -178,10 +178,27 @@ function settings(){shell('Cài đặt',`<div class="card">
  <div class="set"><span>Cấp độ cần học</span><span class="chips" style="margin:0">${LV.map(l=>`<button class="chip ${DB.s.lv[l]?'on':''}" onclick="DB.s.lv['${l}']=DB.s.lv['${l}']?0:1;if(!Object.values(DB.s.lv).some(x=>x))DB.s.lv['${l}']=1;save();settings()">${l}</button>`).join('')}</span></div>
  <div class="set"><span>Tự phát âm khi hiện từ</span><input type="checkbox" ${DB.s.auto?'checked':''} onchange="DB.s.auto=this.checked?1:0;save()"></div>
  <div class="set"><span>Hiển thị ảnh minh họa</span><input type="checkbox" ${DB.s.img?'checked':''} onchange="DB.s.img=this.checked?1:0;save()"></div></div>
+ <div class="card"><b>🔊 Kiểm tra âm thanh</b><p class="muted" style="font-size:13px">Nếu không nghe thấy tiếng, bấm nút dưới đây rồi chụp màn hình kết quả gửi lại. Nhớ tăng âm lượng và tắt chế độ im lặng.</p>
+ <div class="grid"><button class="btn sec" onclick="audioTest()">▶ Kiểm tra</button><button class="btn sec" onclick="resetCache()">♻ Xóa bộ nhớ đệm</button></div><pre id="dg" style="white-space:pre-wrap;font-size:12px;margin:10px 0 0;color:var(--mu)"></pre></div>
  <div class="card"><b>Sao lưu tiến độ</b><p class="muted" style="font-size:13px">Tiến độ lưu trong trình duyệt của thiết bị này. Hãy xuất file để chuyển sang máy khác hoặc phòng khi xóa dữ liệu trình duyệt.</p>
  <div class="grid"><button class="btn sec" onclick="exportP()">⬇ Xuất tiến độ</button><button class="btn sec" onclick="$('#imp').click()">⬆ Nhập tiến độ</button></div><input type="file" id="imp" accept=".json" style="display:none" onchange="importP(this.files[0])"></div>
  <div class="card"><button class="btn" style="background:#dc2626" onclick="if(confirm('Xóa toàn bộ tiến độ học?')){DB.c={};DB.daily={d:0,n:0};DB.streak={last:0,n:0};save();home()}">Xóa toàn bộ tiến độ</button></div>
  <p class="muted center" style="font-size:12px">Dữ liệu từ bộ thẻ Anki cá nhân · dùng riêng, không phân phối lại</p>`)}
+function toast(t){let d=document.getElementById('toast');if(!d){d=document.createElement('div');d.id='toast';d.style.cssText='position:fixed;left:12px;right:12px;bottom:14px;z-index:99;background:#1e1b4b;color:#fff;padding:10px 12px;border-radius:12px;font-size:13px';document.body.appendChild(d)}d.textContent=t;d.style.display='block';clearTimeout(d._t);d._t=setTimeout(()=>d.style.display='none',5000)}
+AUD.addEventListener('error',()=>{const c=AUD.error?AUD.error.code:0;if(AUD.getAttribute('src')&&!String(AUD.src).startsWith('data:'))toast('Không phát được âm thanh (mã '+c+'). Vào Cài đặt → Kiểm tra âm thanh.')});
+async function audioTest(){const out=[],log=s=>{out.push(s);const e=document.getElementById('dg');if(e)e.textContent=out.join('\n')};
+ const w=W.find(x=>x.a),f='media/a/'+w.a;
+ log('Trang: '+location.href);
+ log('Service worker: '+('serviceWorker' in navigator?(navigator.serviceWorker.controller?'đang kiểm soát trang':'chưa kiểm soát'):'không hỗ trợ'));
+ log('Dữ liệu: '+W.length+' từ · từ thử: '+w.w);
+ try{const r=await fetch(f,{cache:'no-store'});log('Tải '+f+' → HTTP '+r.status+' · '+(r.headers.get('content-type')||'?'));
+  const b=await r.blob();log('Kích thước: '+b.size+' byte');
+  if(!r.ok||b.size<500){log('→ File âm thanh THIẾU hoặc lỗi. Hãy kiểm tra thư mục media/a trên GitHub (đủ file, đúng tên chữ thường).');return}
+  AUD.pause();AUD.src=URL.createObjectURL(b);AUD.currentTime=0;await AUD.play();log('Phát từ blob: OK ✓ — bạn có nghe thấy tiếng không?')}
+ catch(e){log('✗ Lỗi phát: '+(e&&e.name||e)+' '+(e&&e.message||'')+' · mã audio: '+(AUD.error?AUD.error.code:'-'))}
+ log('Giọng đọc dự phòng: '+(window.speechSynthesis?'có':'không có'));
+ log('Nếu "OK" mà không nghe: tăng âm lượng bằng nút bên hông, tắt chế độ im lặng, thử bỏ tai nghe Bluetooth.')}
+async function resetCache(){try{const rs=await navigator.serviceWorker.getRegistrations();for(const r of rs)await r.unregister();for(const k of await caches.keys())await caches.delete(k)}catch(e){}alert('Đã xóa bộ nhớ đệm. Trang sẽ tải lại.');location.reload()}
 function exportP(){const b=new Blob([JSON.stringify(DB)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='oxford3000-tien-do.json';a.click()}
 function importP(f){if(!f)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!d.c)throw 0;DB=Object.assign(DB,d);save();alert('Đã nhập tiến độ.');home()}catch(e){alert('File không hợp lệ.')}};r.readAsText(f)}
 document.addEventListener('keydown',e=>{if(!S||S.m!=='study'||e.target.tagName==='INPUT')return;if(!S.show&&(e.key===' '||e.key==='Enter')){e.preventDefault();S.show=true;drawStudy()}else if(S.show&&'1234'.includes(e.key)&&S.i<S.q.length)answer(['again','hard','good','easy'][+e.key-1])});
